@@ -1,6 +1,12 @@
 #!/bin/bash
 set -e
 
+# Install Composer dependencies if vendor directory is missing (e.g. after volume mount overrides image)
+if [ ! -f "/var/www/html/vendor/autoload.php" ]; then
+    echo "Installing Composer dependencies..."
+    composer install --no-dev --optimize-autoloader --no-interaction
+fi
+
 # Fix storage permissions for www-data (required when using volume mounts)
 mkdir -p /var/www/html/storage/logs \
          /var/www/html/storage/framework/cache/data \
@@ -30,14 +36,20 @@ until php -r "
 done
 echo "Database is ready."
 
-# Generate app key if not set
+# Generate app key if not set (use openssl to avoid chicken-and-egg with artisan)
 if [ -z "$APP_KEY" ]; then
-    php artisan key:generate --force --no-interaction
+    APP_KEY="base64:$(openssl rand -base64 32)"
+    sed -i "s|^APP_KEY=.*|APP_KEY=${APP_KEY}|" /var/www/html/.env
+    export APP_KEY
+    echo "Generated APP_KEY"
 fi
 
 # Generate JWT secret if not set
 if [ -z "$JWT_SECRET" ]; then
-    php artisan jwt:secret --force --no-interaction
+    JWT_SECRET=$(openssl rand -base64 64 | tr -d '\n')
+    sed -i "s|^JWT_SECRET=.*|JWT_SECRET=${JWT_SECRET}|" /var/www/html/.env
+    export JWT_SECRET
+    echo "Generated JWT_SECRET"
 fi
 
 # Run migrations

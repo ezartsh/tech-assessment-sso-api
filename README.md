@@ -51,22 +51,42 @@ Simple A RESTful API.
 git clone https://github.com/ezartsh/tech-assessment-sso-api.git
 cd tech-assessment-sso-api
 
-# Copy env and fill in the required values (see Environment Variables section)
+# 1. Copy the env file
 cp .env.example .env
-
-# Bring everything up — this builds the image, runs migrations, and seeds the DB
-docker-compose up -d
 ```
+
+Open `.env` and fill in your social auth credentials if you want to test social login:
+
+```env
+GOOGLE_CLIENT_ID=your-google-client-id
+GOOGLE_CLIENT_SECRET=your-google-client-secret
+
+FACEBOOK_CLIENT_ID=your-facebook-app-id
+FACEBOOK_CLIENT_SECRET=your-facebook-app-secret
+```
+
+> **`APP_KEY` and `JWT_SECRET` do not need to be set manually.** The container entrypoint detects empty values and auto-generates them at startup. Leave them blank in `.env` and they'll be handled automatically.
+
+```bash
+# 2. Build the image and start all services
+docker compose up -d
+```
+
+On first run the entrypoint will:
+- Wait for the PostgreSQL container to be ready
+- Generate `APP_KEY` and `JWT_SECRET` if not set
+- Run all migrations
+- Seed the default admin user
 
 The API will be available at `http://localhost:8888/api/v1/`
 
-**Default admin credentials seeded on first run:**
+**Default admin credentials:**
 | Field | Value |
 |---|---|
 | Email | `admin@example.com` |
 | Password | `password123` |
 
-> You can override these before running via `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`.
+> Override via `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` before running `docker compose up`.
 
 ---
 
@@ -315,14 +335,14 @@ Controllers are kept thin — all auth and business logic lives in the service l
 
 ```bash
 # View logs
-docker-compose logs -f app
+docker compose logs -f app
 
 # Run artisan commands inside the container
-docker-compose exec app php artisan tinker
+docker compose exec app php artisan tinker
 
 # Stop everything
-docker-compose down
+docker compose down
 
 # Stop and remove volumes (wipes the database)
-docker-compose down -v
+docker compose down -v
 ```
